@@ -42,9 +42,10 @@ variable {p : ℕ} [Fact p.Prime] {d δ : ℕ}
 attribute [instance] field𝕊 fintype𝕊 decEq𝕊 alg𝕊 fieldK algK alg𝕊K tower
 
 /-- Field setups exist for every `d ≥ 1` and `δ ≥ 1` (take `𝕊 = 𝔽_{p^d}` and
-`K = 𝔽_{p^{dδ}}`, with `γ` a primitive element of `K/𝕊`). -/
-theorem exists_fieldSetup (p : ℕ) [Fact p.Prime] (d δ : ℕ) (hd : 1 ≤ d) (hδ : 1 ≤ δ) :
-    Nonempty (FieldSetup p d δ) := by
+`K = 𝔽_{p^{dδ}}`, with `γ` a primitive element of `K/𝕊`), together with a basis of `K` over `𝔽_p`. -/
+theorem exists_fieldSetup_with_prime_field_basis
+    (p : ℕ) [Fact p.Prime] (d δ : ℕ) (hd : 1 ≤ d) (hδ : 1 ≤ δ) :
+    ∃ FS : FieldSetup p d δ, Nonempty (Module.Basis (Fin (d * δ)) (ZMod p) FS.K) := by
   classical
   have hd0 : d ≠ 0 := by omega
   have hdδ : d * δ ≠ 0 := Nat.mul_ne_zero hd0 (by omega)
@@ -77,11 +78,23 @@ theorem exists_fieldSetup (p : ℕ) [Fact p.Prime] (d δ : ℕ) (hd : 1 ≤ d) (
     have h := pb.basis.linearIndependent
     rw [pb.coe_basis] at h
     exact h.comp (finCongr hdim.symm) (finCongr hdim.symm).injective
-  refine ⟨{ 𝕊 := 𝕊, card_𝕊 := hcard𝕊, K := K, γ := pb.gen, exists_aeval := ?_,
-            linearIndependent_pow := hli }⟩
-  intro x
-  obtain ⟨f, hf, hx⟩ := pb.exists_eq_aeval x
-  exact ⟨f, hdim ▸ hf, hx.symm⟩
+  have hrepr (x : K) : ∃ f : Polynomial 𝕊, f.natDegree < δ ∧ Polynomial.aeval pb.gen f = x := by
+    obtain ⟨f, hf, hx⟩ := pb.exists_eq_aeval x
+    exact ⟨f, hdim ▸ hf, hx.symm⟩
+  let FS : FieldSetup p d δ :=
+    { 𝕊 := 𝕊, card_𝕊 := hcard𝕊, K := K, γ := pb.gen, exists_aeval := hrepr,
+      linearIndependent_pow := hli }
+  have hprime : Module.finrank (ZMod p) K = d * δ := GaloisField.finrank p hdδ
+  have : Module.Finite (ZMod p) K := Module.finite_of_finrank_pos (by
+    rw [hprime]
+    exact Nat.mul_pos (by omega) (by omega))
+  exact ⟨FS, ⟨Module.finBasisOfFinrankEq (ZMod p) K hprime⟩⟩
+
+/-- Field setups exist for every positive pair of degrees. -/
+theorem exists_fieldSetup (p : ℕ) [Fact p.Prime] (d δ : ℕ) (hd : 1 ≤ d) (hδ : 1 ≤ δ) :
+    Nonempty (FieldSetup p d δ) := by
+  obtain ⟨FS, _⟩ := exists_fieldSetup_with_prime_field_basis p d δ hd hδ
+  exact ⟨FS⟩
 
 variable (FS : FieldSetup p d δ)
 
