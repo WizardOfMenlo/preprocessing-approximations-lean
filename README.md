@@ -59,6 +59,7 @@ theorems assert `Nonempty` of them.
 | --- | --- | --- |
 | `FixedSystem.isGapReduction` (`Reduction/Soundness.lean`) | Thm. 4.6 | for any moment representation and encoding tuple, the fixed-verifier system is a gap reduction with gap `g` when `2 g N < r` |
 | `exists_explicit_momentRepresentation` (`Tables/Explicit.lean`) | Thm. A.8 | an `ExplicitMomentRepresentation`: `r = B^m`, `D = q` blocks of size `q^m`, `q` a power of `p`, `B ≤ q < 8 p^3 m S B` |
+| `exists_explicit_momentRepresentation_of_degrees`, `exists_binary_momentRepresentation_small_sample` (`Tables/Explicit.lean`) | Appendix A | uses the full prime-field dimension `d * δ` for the encoding tuple; certifies the sample field size `p^d` and, in the binary example, `2^95` table coordinates |
 | `exists_gapReduction` (`Main.lean`) | Thm. 4.8 | a `GapReduction`: gap `g < b`, `b` a power of `p`, `n^m ≤ (8 p^4 m (S+1))^{(m+7) m} g^{m+1}` columns |
 | `exists_latticeReduction` (`Conversions/Lattices.lean`) | Lem. 3.12 | a `LatticeReduction`: fixed full-rank lattice in `ℤ^M`, `2n ≤ M < 4n`, radius `1 ≤ R ≤ M`, residual weight `w ≤ 16 D (dist/R)^s`, `w > g D` on NO instances |
 | `CodeFamily.accepts_of_isApprox`, `CodeFamily.not_accepts_of_lt`, `LatticeReduction.accepts_of_isApprox`, `LatticeReduction.not_accepts_of_isNo` (`Conversions/SearchTest.lean`) | Lem. 5.2 | the test "residual weight `≤ g D`" accepts every `f`-approximate solution on YES instances (`16 f^s ≤ g`) and rejects every vector on NO instances |

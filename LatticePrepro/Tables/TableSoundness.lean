@@ -141,8 +141,8 @@ lemma card_mul_rank_hankel_le (hB : 2 ≤ B) (hm : 1 ≤ m) {y : Coord FS m → 
 /-- **Soundness setup**: for a constrained table of weight below the threshold, the Hankel
 matrix of its moments has rank `t < B^m` with `q t ≤ 2 wt(y)`, and its first `t + 1` columns
 are linearly dependent. -/
-theorem soundness_setup (hB : 2 ≤ B) (hm : 1 ≤ m)
-    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) {y : Coord FS m → ZMod p}
+theorem soundness_setup_of_two_mul_deg_le (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 2 * degBound p m B δ ≤ Fintype.card FS.𝕊) {y : Coord FS m → ZMod p}
     (hy : constraintFun FS m B y = 0) (hw : 2 * hammingNorm y < B ^ m * Fintype.card FS.𝕊) :
     ∃ t : ℕ, t < B ^ m ∧ Fintype.card FS.𝕊 * t ≤ 2 * hammingNorm y ∧
       ∃ c : Fin (t + 1) → FS.K, c ≠ 0 ∧
@@ -152,18 +152,15 @@ theorem soundness_setup (hB : 2 ≤ B) (hm : 1 ≤ m)
   set ρ := ((Hmat FS m B y).map (aeval FS.γ)).rank with hρ
   set w := hammingNorm y with hwdef
   have h1 : q * ρ ≤ w + Δ * ρ := card_mul_rank_hankel_le hB hm hy
-  have h4 : 4 * (Δ * ρ) ≤ q * ρ := by
-    rw [← mul_assoc]; exact Nat.mul_le_mul_right ρ hΔ.le
-  have h3 : 3 * (q * ρ) ≤ 4 * w := by omega
+  have h2 : 2 * (Δ * ρ) ≤ q * ρ := by
+    rw [← mul_assoc]
+    exact Nat.mul_le_mul_right ρ hΔ
   have hqρ : q * ρ ≤ 2 * w := by omega
   have hρr : ρ < B ^ m := by
-    have h5 : (3 * ρ) * q < (2 * B ^ m) * q := by
-      calc (3 * ρ) * q = 3 * (q * ρ) := by ring
-        _ ≤ 4 * w := h3
-        _ < 2 * (B ^ m * q) := by omega
-        _ = (2 * B ^ m) * q := by ring
-    have := Nat.lt_of_mul_lt_mul_right h5
-    omega
+    have hlt : ρ * q < B ^ m * q := by
+      rw [Nat.mul_comm ρ q]
+      exact lt_of_le_of_lt hqρ hw
+    exact Nat.lt_of_mul_lt_mul_right hlt
   have hp : 1 ≤ p := (Fact.out : p.Prime).pos
   have hrℓ : B ^ m ≤ hLen p m B := by
     unfold hLen
@@ -177,6 +174,15 @@ theorem soundness_setup (hB : 2 ≤ B) (hm : 1 ≤ m)
   have := hdep i
   simp only [Hmat_map_aeval hB hm hy, Fin.val_castLE] at this
   exact this
+
+/-- The soundness setup under the original sufficient degree bound. -/
+theorem soundness_setup (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) {y : Coord FS m → ZMod p}
+    (hy : constraintFun FS m B y = 0) (hw : 2 * hammingNorm y < B ^ m * Fintype.card FS.𝕊) :
+    ∃ t : ℕ, t < B ^ m ∧ Fintype.card FS.𝕊 * t ≤ 2 * hammingNorm y ∧
+      ∃ c : Fin (t + 1) → FS.K, c ≠ 0 ∧
+        ∀ i : Fin (hLen p m B), ∑ j, c j * mom FS m B y (i.val + j.val) = 0 :=
+  soundness_setup_of_two_mul_deg_le hB hm (by omega) hy hw
 
 end ExplicitTables
 

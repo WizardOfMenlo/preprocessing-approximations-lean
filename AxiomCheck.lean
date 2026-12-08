@@ -19,6 +19,16 @@ info: 'LatticePrepro.exists_explicit_momentRepresentation' depends on axioms: [p
 #guard_msgs in #print axioms LatticePrepro.exists_explicit_momentRepresentation
 
 /--
+info: 'LatticePrepro.exists_explicit_momentRepresentation_of_degrees' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms LatticePrepro.exists_explicit_momentRepresentation_of_degrees
+
+/--
+info: 'LatticePrepro.exists_binary_momentRepresentation_small_sample' depends on axioms: [propext, Classical.choice, Quot.sound]
+-/
+#guard_msgs (whitespace := lax) in #print axioms LatticePrepro.exists_binary_momentRepresentation_small_sample
+
+/--
 info: 'LatticePrepro.exists_gapReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in #print axioms LatticePrepro.exists_gapReduction

@@ -49,6 +49,15 @@ noncomputable def encodingTuple {S δ : ℕ} (FS : FieldSetup p d δ) (hS : S �
     funext i
     simp [Fin.succ_ne_zero]
 
+/-- An encoding tuple from a prime-field basis, with a leading zero. -/
+noncomputable def encodingTupleOfBasis {S δ : ℕ} (FS : FieldSetup p d δ)
+    (b : Module.Basis (Fin (d * δ)) (ZMod p) FS.K) (hS : S ≤ d * δ) : EncodingTuple p FS.K S where
+  E := Fin.cases 0 fun i => b (Fin.castLE hS i)
+  E_zero := by simp
+  linearIndependent := by
+    simp only [Fin.cases_succ]
+    exact b.linearIndependent.comp (Fin.castLE hS) (Fin.castLE_injective hS)
+
 variable {δ : ℕ} (FS : FieldSetup p d δ) (m B : ℕ)
 
 lemma card_fiber_snd (s : FS.𝕊) :
@@ -79,14 +88,14 @@ lemma two_mul_sub_two_lt_hankelLen (hB : 2 ≤ B) {k : ℕ} (hk : k ≤ 2 * B ^ 
   omega
 
 /-- **Soundness** of the explicit moment representation. -/
-theorem rep_sound (hB : 2 ≤ B) (hm : 1 ≤ m)
-    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) (y : Coord FS m → ZMod p)
+theorem rep_sound_of_two_mul_deg_le (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 2 * degBound p m B δ ≤ Fintype.card FS.𝕊) (y : Coord FS m → ZMod p)
     (hy : constraintFun FS m B y = 0) (hw : 2 * hammingNorm y < B ^ m * Fintype.card FS.𝕊) :
     ∃ f : AlgebraicClosure FS.K →₀ ZMod p,
       (∀ k ≤ 2 * B ^ m - 2,
         algebraMap FS.K (AlgebraicClosure FS.K) (mom FS m B y k) = moment f k) ∧
       Fintype.card FS.𝕊 * f.support.card ≤ 2 * hammingNorm y := by
-  obtain ⟨t, htr, hqt, c, hc, hdep⟩ := soundness_setup hB hm hΔ hy hw
+  obtain ⟨t, htr, hqt, c, hc, hdep⟩ := soundness_setup_of_two_mul_deg_le hB hm hΔ hy hw
   set Ω := AlgebraicClosure FS.K
   let y' : ℕ → Ω := fun k => algebraMap FS.K Ω (mom FS m B y k)
   have hr : 2 ≤ B ^ m := le_trans hB (Nat.le_self_pow (by omega) B)
@@ -114,11 +123,22 @@ theorem rep_sound (hB : 2 ≤ B) (hm : 1 ≤ m)
   · calc Fintype.card FS.𝕊 * f.support.card ≤ Fintype.card FS.𝕊 * t := Nat.mul_le_mul_left _ hf
       _ ≤ 2 * hammingNorm y := hqt
 
+/-- Soundness under the original sufficient degree bound. -/
+theorem rep_sound (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) (y : Coord FS m → ZMod p)
+    (hy : constraintFun FS m B y = 0) (hw : 2 * hammingNorm y < B ^ m * Fintype.card FS.𝕊) :
+    ∃ f : AlgebraicClosure FS.K →₀ ZMod p,
+      (∀ k ≤ 2 * B ^ m - 2,
+        algebraMap FS.K (AlgebraicClosure FS.K) (mom FS m B y k) = moment f k) ∧
+      Fintype.card FS.𝕊 * f.support.card ≤ 2 * hammingNorm y :=
+  rep_sound_of_two_mul_deg_le hB hm (by omega) y hy hw
+
 variable (FS m B)
 
-/-- The explicit moment representation (Theorem A.8, representation part). -/
-noncomputable def rep (hB : 2 ≤ B) (hm : 1 ≤ m)
-    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) :
+/-- The explicit moment representation when the sample field has size at least twice the
+interpolation degree bound. -/
+noncomputable def repOfTwoMulDegLe (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 2 * degBound p m B δ ≤ Fintype.card FS.𝕊) :
     MomentRepresentation p FS.K (AlgebraicClosure FS.K) where
   r := B ^ m
   two_le_r := le_trans hB (Nat.le_self_pow (by omega) B)
@@ -131,12 +151,19 @@ noncomputable def rep (hB : 2 ≤ B) (hm : 1 ≤ m)
   constraint := constraintₗ FS m B
   momentMap := fun k => momₗ FS m B k
   complete := fun α => by
+    have hq : 0 < Fintype.card FS.𝕊 := Fintype.card_pos
     have hΔ' : degBound p m B δ < Fintype.card FS.𝕊 := by omega
     obtain ⟨h1, h2, h3, h4⟩ := elemTab_complete (FS := FS) hB hm hΔ' α
     exact ⟨elemTab FS m B α, h1, h2, h3, fun k => h4 k (by have := k.isLt; omega)⟩
   sound := fun y hy hw => by
-    obtain ⟨f, hf, hcard⟩ := rep_sound hB hm hΔ y hy hw
+    obtain ⟨f, hf, hcard⟩ := rep_sound_of_two_mul_deg_le hB hm hΔ y hy hw
     exact ⟨f, fun k => hf k (by have := k.isLt; omega), hcard⟩
+
+/-- The explicit moment representation under the original sufficient degree bound. -/
+noncomputable def rep (hB : 2 ≤ B) (hm : 1 ≤ m)
+    (hΔ : 4 * degBound p m B δ < Fintype.card FS.𝕊) :
+    MomentRepresentation p FS.K (AlgebraicClosure FS.K) :=
+  repOfTwoMulDegLe FS m B hB hm (by omega)
 
 end ExplicitTables
 
@@ -148,7 +175,7 @@ structure ExplicitMomentRepresentation (p : ℕ) [Fact p.Prime] (S m B : ℕ) wh
   K : Type
   [fieldK : Field K]
   [algK : Algebra (ZMod p) K]
-  /-- The encoding tuple `(0, 1, γ, …, γ^{S-1})`. -/
+  /-- A zero followed by `S` prime-field linearly independent elements. -/
   ε : EncodingTuple p K S
   /-- The moment representation; coefficient functions live on an algebraic closure of `K`. -/
   R : MomentRepresentation p K (AlgebraicClosure K)
@@ -207,5 +234,35 @@ theorem exists_explicit_momentRepresentation (p : ℕ) [Fact p.Prime] (S m B : �
       _ = 8 * p ^ 2 * m * B * δ := by ring
       _ ≤ 8 * p ^ 2 * m * B * (p * S) := Nat.mul_le_mul_left _ hδlt.le
       _ = 8 * p ^ 3 * m * S * B := by ring
+
+open ExplicitTables in
+/-- Construction A.4 with prescribed degrees and an encoding tuple from a prime-field basis.
+All sample points are used. The returned representation records the exact sample field size. -/
+theorem exists_explicit_momentRepresentation_of_degrees (p : ℕ) [Fact p.Prime]
+    (S m B d δ : ℕ) (hm : 1 ≤ m) (hB : 2 ≤ B) (hd : 1 ≤ d) (hδ : 1 ≤ δ)
+    (hS : S ≤ d * δ) (hΔ : 2 * degBound p m B δ ≤ p ^ d)
+    (hBq : B ≤ p ^ d) (hqS : p ^ d < 8 * p ^ 3 * m * S * B) :
+    ∃ T : ExplicitMomentRepresentation p S m B, T.q = p ^ d := by
+  obtain ⟨FS, ⟨b⟩⟩ := FieldSetup.exists_fieldSetup_with_prime_field_basis p d δ hd hδ
+  have hq := FS.card_𝕊
+  let R := repOfTwoMulDegLe FS m B hB hm (hq.symm ▸ hΔ)
+  refine ⟨⟨FS.K, encodingTupleOfBasis FS b hS, R, Fintype.card FS.𝕊, rfl, rfl, ?_,
+    ⟨d, hd, hq⟩, hq.symm ▸ hBq, hq.symm ▸ hqS⟩, hq⟩
+  show Fintype.card (Fin m → FS.𝕊) = Fintype.card FS.𝕊 ^ m
+  rw [Fintype.card_fun, Fintype.card_fin]
+
+/-- The smaller binary table at `S = 1024`, with the same moment parameter and `2^95`
+coordinates instead of `2^120`. -/
+theorem exists_binary_momentRepresentation_small_sample [Fact (Nat.Prime 2)] :
+    ∃ T : ExplicitMomentRepresentation 2 1024 4 256,
+      T.R.r = 256 ^ 4 ∧ T.R.numBlocks = 2 ^ 19 ∧ T.R.blockSize = 2 ^ 76 ∧
+      Fintype.card T.R.ι = 2 ^ 95 := by
+  obtain ⟨T, hq⟩ := exists_explicit_momentRepresentation_of_degrees 2 1024 4 256 19 64
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+    (by norm_num [ExplicitTables.degBound]) (by decide) (by decide)
+  have hblocks : T.R.numBlocks = 2 ^ 19 := T.numBlocks_eq.trans hq
+  have hsize : T.R.blockSize = 2 ^ 76 := by rw [T.blockSize_eq, hq, ← pow_mul]
+  refine ⟨T, T.r_eq, hblocks, hsize, ?_⟩
+  rw [T.R.card_ι, hblocks, hsize, ← pow_add]
 
 end LatticePrepro
